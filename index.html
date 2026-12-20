@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrukTrade Bhutan — Land, Rentals, Farm Produce, Vehicles & Universal Marketplace</title>
+  <meta name="description" content="Buy, sell, rent, and trade anything across all 20 Dzongkhags of Bhutan. Search land, plots, house rentals, farm produce, cash crops, vehicles, cargo, and local services." />
+  <meta name="keywords" content="Bhutan marketplace, land for sale in Bhutan, house rent Thimphu Trongsa Gelephu, Bhutan farm produce, DrukTrade Bhutan" />
+  <meta name="theme-color" content="#14532d" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="apple-touch-icon" href="/icon.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #14532d;
+      --primary-light: #166534;
+      --accent: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header {
+      background: linear-gradient(135deg, #14532d, #166534);
+      color: white;
+      padding: 16px 16px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.14);
+    }
+    .header-inner { max-width: 960px; margin: 0 auto; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .badge { background: var(--accent); color: #fff; font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+    .search-box {
+      display: flex;
+      background: white;
+      border-radius: 12px;
+      padding: 4px 10px;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .search-box input {
+      border: none;
+      outline: none;
+      padding: 8px;
+      font-size: 0.95rem;
+      width: 100%;
+      color: var(--text);
+    }
+    .search-clear {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .container { max-width: 960px; margin: 14px auto; padding: 0 14px; }
+    .status-bar {
+      font-size: 0.78rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: #dcfce7;
+      color: #166534;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .install-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+      gap: 8px;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 10px 6px;
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: white;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #334155;
+    }
+    .pill.active { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    select, input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.92rem;
+      background: white;
+      color: var(--text);
+    }
+    .count-label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; font-weight: 600; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card.featured {
+      border: 2px solid #f59e0b;
+      background: linear-gradient(to bottom, #fffbeb, #ffffff 35%);
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .tag.wanted { background: #e0f2fe; color: #0369a1; }
+    .tag.gold { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .dz-tag { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .item-img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+    }
+    .title { font-size: 1.06rem; font-weight: 700; margin: 10px 0 4px; line-height: 1.3; }
+    .price { font-size: 1.12rem; font-weight: 800; color: var(--primary); }
+    .meta { font-size: 0.85rem; color: #475569; margin: 6px 0 12px; line-height: 1.45; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.83rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-call { background: #0f172a; color: white; }
+    .btn-wa { background: #16a34a; color: white; }
+    .btn-boost { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .btn-primary { background: var(--primary); color: white; width: 100%; justify-content: center; padding: 12px; font-size: 0.96rem; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .photo-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+    }
+    .boost-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 14px 0;
+    }
+    .qr-img {
+      width: 170px;
+      height: 170px;
+      object-fit: contain;
+      display: block;
+      margin: 10px auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: white;
+      padding: 6px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-card {
+      background: white;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .hidden { display: none !important; }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 24px; padding: 0 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <h1>DrukTrade Bhutan</h1>
+      <span class="badge">All 20 Dzongkhags</span>
+    </div>
+    <div class="search-box">
+      <span>🔍</span>
+      <input id="searchInput" type="text" placeholder="Search land, houses, farm produce, vehicles, jobs & anything across Bhutan..." oninput="renderFeed()" />
+      <button class="search-clear" onclick="clearSearch()" title="Clear">✕</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div id="installBanner" class="install-banner hidden">
+    <span>📲 <strong>Install DrukTrade App</strong> on your phone home screen for 1-tap access</span>
+    <button class="btn btn-primary" style="width:auto;padding:6px 12px;font-size:0.8rem;" onclick="installPWA()">Install App</button>
+  </div>
+
+  <div id="dbStatus" class="status-bar">
+    <span>Connecting to live Bhutan marketplace...</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('explore', this)">Explore</button>
+    <button class="tab-btn" onclick="switchTab('post', this)">+ Post Item</button>
+    <button class="tab-btn" onclick="switchTab('wanted', this)">Requests</button>
+    <button class="tab-btn" onclick="switchTab('admin', this)">Admin</button>
+  </div>
+
+  <!-- TAB 1 & 3: EXPLORE / WANTED FEED -->
+  <div id="tab-explore">
+    <div class="pills" id="categoryPills">
+      <button class="pill active" onclick="setCategory('ALL', this)">Everything</button>
+      <button class="pill" onclick="setCategory('Land, Plots & Real Estate', this)">Land & Property</button>
+      <button class="pill" onclick="setCategory('House & Shop Rentals', this)">Rentals</button>
+      <button class="pill" onclick="setCategory('Farm Produce & Dairy', this)">Farm & Dairy</button>
+      <button class="pill" onclick="setCategory('Cash Crops & Spices', this)">Cash Crops</button>
+      <button class="pill" onclick="setCategory('Vehicles, Machinery & Cargo', this)">Vehicles & Cargo</button>
+      <button class="pill" onclick="setCategory('Timber & Construction', this)">Construction</button>
+      <button class="pill" onclick="setCategory('Wholesale & Shop Goods', this)">Wholesale Goods</button>
+      <button class="pill" onclick="setCategory('Handicrafts & Textiles', this)">Handicrafts</button>
+      <button class="pill" onclick="setCategory('Local Services & Skills', this)">Services & Skills</button>
+    </div>
+
+    <div class="filter-row">
+      <select id="filterDzongkhag" onchange="renderFeed()" style="max-width:220px;">
+        <option value="ALL">All 20 Dzongkhags</option>
+      </select>
+      <span id="resultCount" class="count-label">Showing all listings</span>
+    </div>
+
+    <div id="wantedBanner" class="card hidden" style="background:#f0f9ff;border-color:#bae6fd;">
+      <p style="margin:0;font-size:0.86rem;color:#0369a1;">
+        Looking to buy land, rent a flat, or source bulk goods? Tap <strong>+ Post Item</strong> and choose <strong>Wanted / Looking to Buy</strong>.
+      </p>
+    </div>
+
+    <div id="feedContainer"></div>
+  </div>
+
+  <!-- TAB 2: POST NEW LISTING -->
+  <div id="tab-post" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0;margin-bottom:4px;">Post Anything in 30 Seconds</h3>
+      <p style="margin-top:0;font-size:0.83rem;color:var(--muted);">Attach a clear photo from your phone so buyers trust your listing immediately.</p>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Listing Type</label>
+          <select id="postType">
+            <option value="FOR_SALE">For Sale / Available Supply</option>
+            <option value="WANTED">Wanted / Looking to Buy</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="postCategory">
+            <option value="Land, Plots & Real Estate">Land, Plots & Real Estate</option>
+            <option value="House & Shop Rentals">House & Shop Rentals</option>
+            <option value="Farm Produce & Dairy">Farm Produce & Dairy</option>
+            <option value="Cash Crops & Spices">Cash Crops & Spices</option>
+            <option value="Vehicles, Machinery & Cargo">Vehicles, Machinery & Cargo</option>
+            <option value="Timber & Construction">Timber & Construction</option>
+            <option value="Wholesale & Shop Goods">Wholesale & Shop Goods</option>
+            <option value="Handicrafts & Textiles">Handicrafts & Textiles</option>
+            <option value="Local Services & Skills">Local Services & Skills</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Title (Keep it clear & searchable)</label>
+        <input id="postTitle" placeholder="e.g., 25 Decimal Dry Land near Trongsa Town / 2BHK Flat / Red Potatoes" />
+      </div>
+
+      <div class="form-group">
+        <label>Add Photo (Optional — Recommended for Land, Houses & Products)</label>
+        <div class="photo-box" onclick="document.getElementById('postPhoto').click()">
+          <input type="file" id="postPhoto" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          <div id="photoPrompt">📷 Tap to Choose Photo or Take Picture<br/><span style="font-size:0.75rem;color:var(--muted);">Automatically optimized for fast mobile loading</span></div>
+          <img id="photoPreview" class="item-img hidden" alt="Selected preview" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Price in Nu. (Enter 0 if negotiable)</label>
+          <input id="postPrice" type="number" placeholder="e.g., 1500000 or 85" />
+        </div>
+        <div class="form-group">
+          <label>Unit / Size / Quantity</label>
+          <input id="postUnit" placeholder="e.g., per decimal / per month / per kg" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Simple Details (Road access, water, quality, delivery info)</label>
+        <textarea id="postDesc" rows="2" placeholder="Write helpful details for buyers..."></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Dzongkhag</label>
+          <select id="postDzongkhag"></select>
+        </div>
+        <div class="form-group">
+          <label>Your Name</label>
+          <input id="postName" placeholder="Your name or business" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Phone / WhatsApp Number (8 digits)</label>
+        <input id="postPhone" type="tel" placeholder="17XXXXXX" />
+      </div>
+
+      <div class="boost-box">
+        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin:0;">
+          <input type="checkbox" id="postBoostCheck" style="width:auto;margin-top:3px;" onchange="toggleBoostSection()" />
+          <span>
+            <strong>⭐ Pin at Top as "Verified & Featured" (Nu. 99)</strong><br/>
+            <span style="font-size:0.79rem;color:#78350f;font-weight:400;">Your land or product stays pinned above regular listings with a gold Verified badge. (Posting normally is 100% Free!)</span>
+          </span>
+        </label>
+
+        <div id="postBoostDetails" class="hidden" style="margin-top:10px;border-top:1px dashed #f59e0b;padding-top:10px;text-align:center;">
+          <div style="font-size:0.82rem;font-weight:700;color:#92400e;">Scan mBoB / DK Bank QR or Transfer Nu. 99</div>
+          <img src="/mbob-qr.png" alt="mBoB QR Code" class="qr-img" onerror="this.style.display='none'" />
+          <div style="font-size:0.82rem;font-weight:700;">BoB Account: 203808869 (Namgay Wangchuk)</div>
+          <div class="form-group" style="margin-top:8px;text-align:left;">
+            <label>Enter mBoB / Bank Journal / Reference Number *</label>
+            <input id="postJournal" placeholder="e.g., 84920194" />
+          </div>
+        </div>
+      </div>
+
+      <button id="publishBtn" class="btn btn-primary" onclick="submitListing()">Publish Live Now</button>
+    </div>
+  </div>
+
+  <!-- TAB 4: ADMIN CONTROL PANEL -->
+  <div id="tab-admin" class="hidden">
+    <div id="adminLockCard" class="card">
+      <h3 style="margin-top:0;">Admin Control Center</h3>
+      <p style="font-size:0.84rem;color:var(--muted);">Verify Nu. 99 mBoB boost payments, feature listings, or remove expired posts.</p>
+      <div class="form-group">
+        <label>Admin PIN</label>
+        <input id="adminPinInput" type="password" placeholder="Enter Admin PIN" />
+      </div>
+      <button class="btn btn-primary" onclick="unlockAdmin()">Unlock Admin Panel</button>
+    </div>
+
+    <div id="adminDashboard" class="hidden">
+      <div class="card" style="background:#f0fdf4;border-color:#86efac;">
+        <strong>Admin Mode Active</strong>
+        <p style="margin:4px 0 0;font-size:0.82rem;color:#166534;">Check submitted mBoB Journal Numbers against your BoB account (203808869) and tap <strong>Approve & Pin Top</strong> to verify.</p>
+      </div>
+      <div id="adminListContainer"></div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>DrukTrade Bhutan</strong> • Connecting Sellers, Farmers, Landowners & Buyers Across All 20 Dzongkhags.<br/>
+    Always verify land thram/documents and inspect goods in person before making direct payments.
+  </footer>
+</div>
+
+<!-- BOOST MODAL FOR EXISTING LISTINGS -->
+<div id="boostModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3 style="margin:0;font-size:1.05rem;">⭐ Boost Listing to Top (Nu. 99)</h3>
+      <button onclick="closeBoostModal()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;">✕</button>
+    </div>
+    <p id="boostItemTitle" style="font-size:0.84rem;color:var(--muted);margin:6px 0 10px;"></p>
+    <div style="text-align:center;background:#fffbeb;padding:10px;border-radius:10px;border:1px solid #fcd34d;">
+      <div style="font-size:0.82rem;font-weight:700;color:#92400e;">Pay Nu. 99 via mBoB / DK Bank</div>
+      <img src="/mbob-qr.png" alt="mBoB QR Code" class="qr-img" onerror="this.style.display='none'" />
+      <div style="font-size:0.82rem;font-weight:700;">BoB Account: 203808869 (Namgay Wangchuk)</div>
+    </div>
+    <div class="form-group" style="margin-top:10px;">
+      <label>mBoB Journal / Reference Number *</label>
+      <input id="modalJournalInput" placeholder="Enter your mBoB transaction reference" />
+    </div>
+    <button class="btn btn-primary" onclick="submitExistingBoost()">Submit Payment & Pin to Top</button>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://ltrykipuvkvxzchhkfwo.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_-mMexU7ixVX_pIBBgMPnsQ_G3rEORL9";
+  const ADMIN_PIN = "203808";
+
+  const DZONGKHAGS = [
+    "Bumthang","Chhukha","Dagana","Gasa","Haa","Lhuntse","Mongar",
+    "Paro","Pema Gatshel","Punakha","Samdrup Jongkhar","Samtse",
+    "Sarpang","Thimphu","Trashigang","Trashi Yangtse","Trongsa",
+    "Tsirang","Wangdue Phodrang","Zhemgang"
+  ];
+
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let allItems = [];
+  let selectedCategory = "ALL";
+  let activeTab = "explore";
+  let uploadedImageBase64 = "";
+  let boostTargetId = null;
+  let deferredPrompt = null;
+
+  // Populate Dzongkhags
+  ["filterDzongkhag", "postDzongkhag"].forEach(id => {
+    const el = document.getElementById(id);
+    DZONGKHAGS.forEach(dz => {
+      const opt = document.createElement("option");
+      opt.value = dz;
+      opt.textContent = dz;
+      if (dz === "Trongsa" && id === "postDzongkhag") opt.selected = true;
+      el.appendChild(opt);
+    });
+  });
+
+  // PWA Install Prompt
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById("installBanner").classList.remove("hidden");
+  });
+
+  async function installPWA() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById("installBanner").classList.add("hidden");
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+
+  function switchTab(tab, btn) {
+    activeTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    document.getElementById("tab-explore").classList.toggle("hidden", tab !== "explore" && tab !== "wanted");
+    document.getElementById("tab-post").classList.toggle("hidden", tab !== "post");
+    document.getElementById("tab-admin").classList.toggle("hidden", tab !== "admin");
+    document.getElementById("wantedBanner").classList.toggle("hidden", tab !== "wanted");
+
+    if (tab === "explore" || tab === "wanted") renderFeed();
+    if (tab === "admin" && !document.getElementById("adminDashboard").classList.contains("hidden")) renderAdmin();
+  }
+
+  function setCategory(cat, btn) {
+    selectedCategory = cat;
+    document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    renderFeed();
+  }
+
+  function clearSearch() {
+    document.getElementById("searchInput").value = "";
+    renderFeed();
+  }
+
+  function toggleBoostSection() {
+    const checked = document.getElementById("postBoostCheck").checked;
+    document.getElementById("postBoostDetails").classList.toggle("hidden", !checked);
+  }
+
+  // Compress photo on phone so it uploads quickly and loads smoothly
+  function handlePhotoUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const maxW = 800;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        uploadedImageBase64 = canvas.toDataURL("image/jpeg", 0.72);
+        const preview = document.getElementById("photoPreview");
+        preview.src = uploadedImageBase64;
+        preview.classList.remove("hidden");
+        document.getElementById("photoPrompt").classList.add("hidden");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function loadItems() {
+    const statusEl = document.getElementById("dbStatus");
+    const { data, error } = await supabaseClient
+      .from("druktrade_items")
+      .select("*")
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      statusEl.style.background = "#fef3c7";
+      statusEl.style.color = "#92400e";
+      statusEl.innerHTML = "<span>Database connected — make sure you ran the SQL table script in Supabase.</span>";
+      allItems = [];
+    } else {
+      statusEl.style.background = "#dcfce7";
+      statusEl.style.color = "#166534";
+      statusEl.innerHTML = `<span>🟢 Live 24/7 Cloud Connected • ${data.length} Active Listings Across Bhutan</span>`;
+      allItems = data || [];
+    }
+    renderFeed();
+  }
+
+  function renderFeed() {
+    const query = document.getElementById("searchInput").value.trim().toLowerCase();
+    const dz = document.getElementById("filterDzongkhag").value;
+    const container = document.getElementById("feedContainer");
+
+    const filtered = allItems.filter(item => {
+      if (activeTab === "wanted" && item.listing_type !== "WANTED") return false;
+      if (selectedCategory !== "ALL" && item.category !== selectedCategory) return false;
+      if (dz !== "ALL" && item.dzongkhag !== dz) return false;
+      if (query) {
+        const hay = `${item.title} ${item.category} ${item.dzongkhag} ${item.description || ""} ${item.contact_name}`.toLowerCase();
+        return query.split(/\s+/).every(word => hay.includes(word));
+      }
+      return true;
+    });
+
+    document.getElementById("resultCount").textContent = `${filtered.length} listing${filtered.length === 1 ? "" : "s"}`;
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="card" style="text-align:center;padding:24px 16px;">
+          <p style="margin:0 0 10px;color:var(--muted);">No listings match your filter yet. Be the first to post!</p>
+          <button class="btn btn-primary" style="width:auto;" onclick="switchTab('post', document.querySelectorAll('.tab-btn')[1])">+ Post Free Listing Now</button>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+      const isWanted = item.listing_type === "WANTED";
+      const priceText = Number(item.price_nu) > 0
+        ? `Nu. ${Number(item.price_nu).toLocaleString()} <span style="font-size:0.82rem;font-weight:500;color:#475569;">${escapeHtml(item.unit || "")}</span>`
+        : `<span style="font-size:0.95rem;color:#475569;">Negotiable / Contact for Price</span>`;
+
+      return `
+        <div class="card ${item.is_featured ? "featured" : ""}">
+          <div class="card-top">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${item.is_featured ? `<span class="tag gold">⭐ VERIFIED TOP</span>` : ""}
+              <span class="tag ${isWanted ? "wanted" : ""}">${isWanted ? "WANTED" : escapeHtml(item.category)}</span>
+            </div>
+            <span class="dz-tag">📍 ${escapeHtml(item.dzongkhag)}</span>
+          </div>
+          ${item.image_data ? `<img src="${item.image_data}" class="item-img" alt="${escapeHtml(item.title)}" loading="lazy" />` : ""}
+          <div class="title">${escapeHtml(item.title)}</div>
+          <div class="price">${priceText}</div>
+          <div class="meta">
+            ${item.description ? `${escapeHtml(item.description)}<br/>` : ""}
+            <strong>Contact:</strong> ${escapeHtml(item.contact_name)}
+          </div>
+          <div class="actions">
+            <a class="btn btn-call" href="tel:+975${cleanPhone(item.phone)}">📞 Call ${cleanPhone(item.phone)}</a>
+            <a class="btn btn-wa" target="_blank" href="https://wa.me/975${cleanPhone(item.phone)}?text=${encodeURIComponent("Kuzuzangpo! I saw your listing on DrukTrade Bhutan: " + item.title)}">💬 WhatsApp</a>
+            ${!item.is_featured ? `<button class="btn btn-boost" onclick="openBoostModal('${item.id}', '${escapeHtml(item.title).replace(/'/g, "")}')">⭐ Boost (Nu. 99)</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function submitListing() {
+    const btn = document.getElementById("publishBtn");
+    const title = document.getElementById("postTitle").value.trim();
+    const phone = cleanPhone(document.getElementById("postPhone").value);
+    const contactName = document.getElementById("postName").value.trim() || "Seller";
+    const wantBoost = document.getElementById("postBoostCheck").checked;
+    const journal = document.getElementById("postJournal").value.trim();
+
+    if (!title || phone.length < 8) {
+      alert("Please enter a clear title and a valid 8-digit Bhutan phone number.");
+      return;
+    }
+    if (wantBoost && !journal) {
+      alert("Please enter your mBoB / Bank Journal Number for the Nu. 99 Featured Boost, or uncheck the boost box to post for free.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Publishing Live...";
+
+    const payload = {
+      listing_type: document.getElementById("postType").value,
+      category: document.getElementById("postCategory").value,
+      title: title,
+      price_nu: parseFloat(document.getElementById("postPrice").value) || 0,
+      unit: document.getElementById("postUnit").value.trim(),
+      description: document.getElementById("postDesc").value.trim(),
+      dzongkhag: document.getElementById("postDzongkhag").value,
+      contact_name: contactName,
+      phone: phone,
+      image_data: uploadedImageBase64 || null,
+      is_featured: wantBoost,
+      payment_journal: wantBoost ? journal : null,
+      boost_status: wantBoost ? "PENDING_VERIFY" : "FREE"
+    };
+
+    const { error } = await supabaseClient.from("druktrade_items").insert([payload]);
+    btn.disabled = false;
+    btn.textContent = "Publish Live Now";
+
+    if (error) {
+      alert("Could not save listing: " + error.message);
+      return;
+    }
+
+    // Reset form
+    document.getElementById("postTitle").value = "";
+    document.getElementById("postPrice").value = "";
+    document.getElementById("postUnit").value = "";
+    document.getElementById("postDesc").value = "";
+    document.getElementById("postJournal").value = "";
+    document.getElementById("postBoostCheck").checked = false;
+    toggleBoostSection();
+    uploadedImageBase64 = "";
+    document.getElementById("photoPreview").classList.add("hidden");
+    document.getElementById("photoPrompt").classList.remove("hidden");
+
+    await loadItems();
+    alert("Success! Your listing is now live across all 20 Dzongkhags.");
+    switchTab("explore", document.querySelectorAll(".tab-btn")[0]);
+  }
+
+  function openBoostModal(id, title) {
+    boostTargetId = id;
+    document.getElementById("boostItemTitle").textContent = "Listing: " + title;
+    document.getElementById("modalJournalInput").value = "";
+    document.getElementById("boostModal").classList.remove("hidden");
+  }
+
+  function closeBoostModal() {
+    document.getElementById("boostModal").classList.add("hidden");
+    boostTargetId = null;
+  }
+
+  async function submitExistingBoost() {
+    const journal = document.getElementById("modalJournalInput").value.trim();
+    if (!journal) {
+      alert("Please enter your mBoB / Bank Journal Number.");
+      return;
+    }
+    const { error } = await supabaseClient
+      .from("druktrade_items")
+      .update({ is_featured: true, payment_journal: journal, boost_status: "PENDING_VERIFY" })
+      .eq("id", boostTargetId);
+
+    if (error) {
+      alert("Error updating boost: " + error.message);
+      return;
+    }
+    closeBoostModal();
+    await loadItems();
+    alert("Thank you! Your listing is now pinned at the top while we verify your mBoB reference.");
+  }
+
+  function unlockAdmin() {
+    if (document.getElementById("adminPinInput").value === ADMIN_PIN) {
+      document.getElementById("adminLockCard").classList.add("hidden");
+      document.getElementById("adminDashboard").classList.remove("hidden");
+      renderAdmin();
+    } else {
+      alert("Incorrect Admin PIN.");
+    }
+  }
+
+  function renderAdmin() {
+    const container = document.getElementById("adminListContainer");
+    container.innerHTML = allItems.map(item => `
+      <div class="card ${item.is_featured ? "featured" : ""}">
+        <div class="card-top">
+          <strong>${escapeHtml(item.title)}</strong>
+          <span class="dz-tag">${escapeHtml(item.dzongkhag)}</span>
+        </div>
+        <div class="meta">
+          <strong>Contact:</strong> ${escapeHtml(item.contact_name)} (${cleanPhone(item.phone)})<br/>
+          <strong>Boost Status:</strong> ${escapeHtml(item.boost_status || "FREE")}
+          ${item.payment_journal ? ` • <strong>mBoB Journal:</strong> <span style="color:#b45309;font-weight:700;">${escapeHtml(item.payment_journal)}</span>` : ""}
+        </div>
+        <div class="actions">
+          <button class="btn btn-wa" onclick="adminTogglePin('${item.id}', true)">⭐ Approve & Pin Top</button>
+          <button class="btn btn-boost" onclick="adminTogglePin('${item.id}', false)">Unpin</button>
+          <button class="btn btn-danger" onclick="adminDelete('${item.id}')">🗑️ Delete</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function adminTogglePin(id, pin) {
+    await supabaseClient
+      .from("druktrade_items")
+      .update({ is_featured: pin, boost_status: pin ? "VERIFIED" : "FREE" })
+      .eq("id", id);
+    await loadItems();
+    renderAdmin();
+  }
+
+  async function adminDelete(id) {
+    if (!confirm("Delete this listing permanently?")) return;
+    await supabaseClient.from("druktrade_items").delete().eq("id", id);
+    await loadItems();
+    renderAdmin();
+  }
+
+  function cleanPhone(p) { return (p || "").replace(/\D/g, "").slice(-8); }
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  loadItems();
+</script>
+</body>
+</html>
