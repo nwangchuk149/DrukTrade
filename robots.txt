@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://druktrade.vercel.app/sitemap.xml
