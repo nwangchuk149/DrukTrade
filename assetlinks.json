@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.druktrade_zc72.twa",
+        "sha256_cert_fingerprints": ["ED:27:2E:AD:57:AD:1B:28:76:97:85:9E:F6:D0:4D:C8:F9:E3:10:4B:FD:A2:46:B8:21:41:5F:4C:D8:0C:B7:8D"]
+      }
+    }]
