@@ -1,0 +1,26 @@
+{
+  "background_color": "#ffffff",
+  "description": "Buy, sell, rent, and trade anything across all 20 Dzongkhags of Bhutan. Search land, plots, house rentals, farm produce, cash crops, vehicles, cargo, and local services.",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "druktrade-zc72.vercel",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "druktrade-zc72.vercel",
+  "start_url": "/",
+  "theme_color": "#14532d",
+  "icons": [
+    {
+      "src": "https://druktrade-zc72.vercel.app/icon.png",
+      "type": "image/png",
+      "isSquare": false,
+      "isPng": true,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 0,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    }
+  ]
+}
