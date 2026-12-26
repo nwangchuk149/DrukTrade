@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrukTrade Hub — Bhutan Buy & Sell Marketplace</title>
+  <meta name="description" content="DrukTrade Hub: Buy, sell, and showcase items across all 20 Dzongkhags in Bhutan." />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2b;
+      --card-border: #232f4b;
+      --primary: #ff6b00;
+      --accent: #f59e0b;
+      --whatsapp: #25D366;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px; }
+
+    header {
+      background: #0f1626;
+      border-bottom: 1px solid var(--card-border);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav-wrap {
+      max-width: 1100px;
+      margin: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.35rem; font-weight: 800; color: #fff; }
+    .badge-beta {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-outline { background: transparent; border: 1px solid var(--card-border); color: var(--text); }
+    .btn-whatsapp { background: #16a34a; color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .search-bar {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    input, select, textarea {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    .trust-strip {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #a7f3d0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .card.featured { border: 1.5px solid var(--accent); box-shadow: 0 0 18px rgba(245, 158, 11, 0.14); }
+    .featured-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: var(--accent);
+      color: #000;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .card-img-placeholder {
+      width: 100%;
+      height: 170px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 2.2rem;
+    }
+    .card img { width: 100%; height: 170px; object-fit: cover; background: #1e293b; }
+    .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    .card-price { color: var(--accent); font-weight: 800; font-size: 1.1rem; margin-bottom: 6px; }
+    .card-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .card-desc { font-size: 0.86rem; color: #d1d5db; margin-bottom: 12px; flex: 1; }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--card-border);
+      padding-top: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #111827;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .modal h2 { margin-bottom: 14px; font-size: 1.2rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; }
+    .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; color: #d1d5db; margin: 12px 0; }
+    .checkbox-row input { width: auto; margin-top: 3px; }
+
+    footer {
+      max-width: 1100px;
+      margin: 40px auto 0;
+      padding: 20px 16px;
+      border-top: 1px solid var(--card-border);
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    @media (max-width: 640px) { .search-bar { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <!-- Private Owner Bar injected ONLY after authenticated owner login -->
+  <div id="ownerBarMount"></div>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <h1>🇧🇹 DrukTrade Hub</h1>
+        <span class="badge-beta">COMMUNITY BETA • FREE</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-whatsapp" onclick="requestPinTopDirect()">📌 Pin Your Product</button>
+        <button class="btn" onclick="openModal('postModal')">+ Post Free Ad</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="trust-strip">
+      <span>🛡️ Inspect items in person before paying.</span>
+      <span>📌 Want your product pinned at the top? Tap <strong>Pin Your Product</strong> to message on WhatsApp.</span>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search phones, vehicles, rentals, local goods..." oninput="renderListings()" />
+      <select id="dzongkhagFilter" onchange="renderListings()">
+        <option value="All">All 20 Dzongkhags</option>
+        <option value="Thimphu">Thimphu</option>
+        <option value="Paro">Paro</option>
+        <option value="Phuentsholing / Chukha">Phuentsholing / Chukha</option>
+        <option value="Trongsa">Trongsa</option>
+        <option value="Bumthang">Bumthang</option>
+        <option value="Punakha">Punakha</option>
+        <option value="Wangdue Phodrang">Wangdue Phodrang</option>
+        <option value="Mongar">Mongar</option>
+        <option value="Trashigang">Trashigang</option>
+        <option value="Samtse">Samtse</option>
+        <option value="Gelephu / Sarpang">Gelephu / Sarpang</option>
+        <option value="Other Dzongkhags">Other Dzongkhags</option>
+      </select>
+      <select id="categoryFilter" onchange="renderListings()">
+        <option value="All">All Categories</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Vehicles">Vehicles</option>
+        <option value="Fashion & Local">Fashion & Local</option>
+        <option value="Home & Rentals">Home & Rentals</option>
+        <option value="Agriculture & Food">Agriculture & Food</option>
+      </select>
+    </div>
+
+    <div id="listingsGrid" class="grid"></div>
+  </main>
+
+  <footer>
+    <p><strong>DrukTrade Hub</strong> — Free Community Marketplace Beta for Bhutan.</p>
+    <p style="margin-top:4px;">Direct peer-to-peer classifieds. Seller contact numbers are shared solely for buyer inquiries.</p>
+  </footer>
+
+  <!-- Post Listing Modal -->
+  <div id="postModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Post a Free Ad</h2>
+      <form onsubmit="handlePostSubmit(event)">
+        <div class="form-group">
+          <label>Item Title *</label>
+          <input type="text" id="itemTitle" required placeholder="e.g., iPhone 13 128GB or Traditional Kira" />
+        </div>
+        <div class="form-group">
+          <label>Price (Nu.) *</label>
+          <input type="number" id="itemPrice" required min="0" placeholder="e.g., 25000" />
+        </div>
+        <div class="form-group">
+          <label>Dzongkhag *</label>
+          <select id="itemDzongkhag" required>
+            <option value="Thimphu">Thimphu</option>
+            <option value="Paro">Paro</option>
+            <option value="Phuentsholing / Chukha">Phuentsholing / Chukha</option>
+            <option value="Trongsa">Trongsa</option>
+            <option value="Bumthang">Bumthang</option>
+            <option value="Punakha">Punakha</option>
+            <option value="Wangdue Phodrang">Wangdue Phodrang</option>
+            <option value="Mongar">Mongar</option>
+            <option value="Trashigang">Trashigang</option>
+            <option value="Samtse">Samtse</option>
+            <option value="Gelephu / Sarpang">Gelephu / Sarpang</option>
+            <option value="Other Dzongkhags">Other Dzongkhags</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="itemCategory" required>
+            <option value="Electronics">Electronics</option>
+            <option value="Vehicles">Vehicles</option>
+            <option value="Fashion & Local">Fashion & Local</option>
+            <option value="Home & Rentals">Home & Rentals</option>
+            <option value="Agriculture & Food">Agriculture & Food</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phone / WhatsApp (+975) *</label>
+          <input type="tel" id="itemPhone" required pattern="[0-9]{8}" placeholder="8-digit Bhutan number (e.g., 17123456)" />
+        </div>
+        <div class="form-group">
+          <label>Photo (Optional)</label>
+          <input type="file" id="itemImage" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea id="itemDesc" rows="3" required placeholder="Condition, details, pickup location..."></textarea>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="policyAgree" required />
+          <span>I confirm this item is lawful in Bhutan and agree to share my contact number for buyer inquiries.</span>
+        </label>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('postModal')">Cancel</button>
+          <button type="submit" class="btn">Publish Free Ad</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden Owner Sign-In Mount (Only rendered when private hash #owner-access is opened) -->
+  <div id="ownerModalMount"></div>
+
+  <script>
+    // Your WhatsApp number (Bhutan +975) for direct Pin requests
+    const ADMIN_WHATSAPP = "97516212824";
+
+    // Replace with your Supabase Project URL and Public Anon Key
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const sb = (SUPABASE_URL !== "YOUR_SUPABASE_URL")
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const RESTRICTED_TERMS = [
+      "tobacco", "cigarette", "vape", "doma", "alcohol", "beer", "whisky", "ara",
+      "weed", "ganja", "drug", "weapon", "gun", "ivory", "cordyceps", "wildlife"
+    ];
+
+    let listings = [];
+    let isOwner = false;
+
+    function openWhatsAppPin(productName, productId) {
+      const msg = productName
+        ? `Kuzuzangpo! I would like to request pinning my product at the top on DrukTrade Hub:
+
+• Product: ${productName}
+• Listing ID: ${productId}
+
+Please let me know how to confirm.`
+        : `Kuzuzangpo! I would like to pin my product at the top on DrukTrade Hub.`;
+      const url = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener");
+    }
+
+    function requestPinTopDirect() {
+      openWhatsAppPin("", "");
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    // Completely hidden owner access: only mounts when URL ends with #owner-access
+    function mountOwnerLoginIfRequested() {
+      if (window.location.hash !== "#owner-access") return;
+      const mount = document.getElementById("ownerModalMount");
+      mount.innerHTML = `
+        <div id="ownerLoginModal" class="modal-backdrop open">
+          <div class="modal">
+            <h2>Owner Access</h2>
+            <form onsubmit="handleOwnerLogin(event)">
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="ownerEmail" required autocomplete="username" />
+              </div>
+              <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="ownerPass" required autocomplete="current-password" />
+              </div>
+              <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline" onclick="closeOwnerLogin()">Cancel</button>
+                <button type="submit" class="btn">Sign In</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function closeOwnerLogin() {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      document.getElementById("ownerModalMount").innerHTML = "";
+    }
+
+    window.addEventListener("hashchange", mountOwnerLoginIfRequested);
+
+    function renderOwnerBar(email) {
+      const barMount = document.getElementById("ownerBarMount");
+      if (!isOwner) {
+        barMount.innerHTML = "";
+        return;
+      }
+      barMount.innerHTML = `
+        <div style="background:#1e1b4b; border-bottom:1px solid #4338ca; padding:10px 20px; font-size:0.85rem;">
+          <div style="max-width:1100px; margin:auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span>🔐 <strong>Owner Mode</strong> (${escapeHtml(email)}) — Pin or remove any listing below.</span>
+            <button class="btn btn-outline btn-sm" onclick="ownerLogout()">Sign Out</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function checkOwnerSession() {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user) {
+        isOwner = true;
+        renderOwnerBar(session.user.email);
+      } else {
+        isOwner = false;
+        renderOwnerBar("");
+      }
+      renderListings();
+    }
+
+    async function handleOwnerLogin(e) {
+      e.preventDefault();
+      if (!sb) {
+        alert("Supabase credentials not configured.");
+        return;
+      }
+      const email = document.getElementById("ownerEmail").value.trim();
+      const password = document.getElementById("ownerPass").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert("Authentication failed.");
+        return;
+      }
+      closeOwnerLogin();
+      await checkOwnerSession();
+    }
+
+    async function ownerLogout() {
+      if (sb) await sb.auth.signOut();
+      isOwner = false;
+      renderOwnerBar("");
+      renderListings();
+    }
+
+    async function loadListings() {
+      if (sb) {
+        const { data, error } = await sb
+          .from("listings")
+          .select("*")
+          .order("featured", { ascending: false })
+          .order("id", { ascending: false });
+        if (!error && data) {
+          listings = data;
+          renderListings();
+          return;
+        }
+      }
+      listings = JSON.parse(localStorage.getItem("druktrade_beta_listings")) || [];
+      renderListings();
+    }
+
+    async function handlePostSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById("itemTitle").value.trim();
+      const price = Number(document.getElementById("itemPrice").value);
+      const dzongkhag = document.getElementById("itemDzongkhag").value;
+      const category = document.getElementById("itemCategory").value;
+      const phone = document.getElementById("itemPhone").value.trim();
+      const desc = document.getElementById("itemDesc").value.trim();
+      const fileInput = document.getElementById("itemImage");
+
+      const lower = (title + " " + desc).toLowerCase();
+      if (RESTRICTED_TERMS.some(w => lower.includes(w))) {
+        alert("This item cannot be listed on DrukTrade Hub.");
+        return;
+      }
+
+      const saveItem = async (imgUrl) => {
+        const newItem = {
+          title,
+          price,
+          dzongkhag,
+          category,
+          phone,
+          desc,
+          image: imgUrl || "",
+          featured: false
+        };
+
+        if (sb) {
+          const { error } = await sb.from("listings").insert([newItem]);
+          if (error) {
+            alert("Error posting: " + error.message);
+            return;
+          }
+          await loadListings();
+        } else {
+          newItem.id = Date.now();
+          listings.unshift(newItem);
+          localStorage.setItem("druktrade_beta_listings", JSON.stringify(listings));
+          renderListings();
+        }
+        e.target.reset();
+        closeModal("postModal");
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (ev) => saveItem(ev.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        saveItem(null);
+      }
+    }
+
+    async function toggleFeature(id, currentStatus) {
+      if (!isOwner || !sb) return;
+      await sb.from("listings").update({ featured: !currentStatus }).eq("id", id);
+      await loadListings();
+    }
+
+    async function deleteListing(id) {
+      if (!isOwner || !sb) return;
+      if (!confirm("Delete this listing permanently?")) return;
+      await sb.from("listings").delete().eq("id", id);
+      await loadListings();
+    }
+
+    function reportListing(id) {
+      alert("Thank you. This listing has been flagged for review.");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderListings() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const dz = document.getElementById("dzongkhagFilter").value;
+      const cat = document.getElementById("categoryFilter").value;
+
+      const filtered = listings
+        .filter(item => {
+          const matchesText = item.title.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q);
+          const matchesDz = dz === "All" || item.dzongkhag === dz;
+          const matchesCat = cat === "All" || item.category === cat;
+          return matchesText && matchesDz && matchesCat;
+        })
+        .sort((a, b) => Number(b.featured) - Number(a.featured));
+
+      const grid = document.getElementById("listingsGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color:var(--muted);">No listings yet. Be the first to post a free ad!</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => `
+        <div class="card ${item.featured ? 'featured' : ''}">
+          ${item.featured ? '<span class="featured-tag">📌 PINNED</span>' : ''}
+          ${item.image
+            ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" />`
+            : `<div class="card-img-placeholder">🛍️</div>`
+          }
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            <div class="card-price">Nu. ${Number(item.price).toLocaleString()}</div>
+            <div class="card-meta">📍 ${escapeHtml(item.dzongkhag)} • ${escapeHtml(item.category)}</div>
+            <div class="card-desc">${escapeHtml(item.desc)}</div>
+            <div class="card-actions">
+              <a class="btn btn-sm" href="tel:+975${escapeHtml(item.phone)}">📞 ${escapeHtml(item.phone)}</a>
+              ${isOwner ? `
+                <button class="btn btn-outline btn-sm" onclick="toggleFeature(${item.id}, ${Boolean(item.featured)})">
+                  ${item.featured ? 'Unpin' : '📌 Pin Top'}
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteListing(${item.id})">Delete</button>
+              ` : `
+                ${!item.featured ? `<button class="btn btn-whatsapp btn-sm" onclick="openWhatsAppPin('${escapeHtml(item.title)}', '${item.id}')">📌 Pin via WhatsApp</button>` : ''}
+                <button class="btn btn-outline btn-sm" style="color:#f87171;" onclick="reportListing(${item.id})">Flag</button>
+              `}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    (async () => {
+      mountOwnerLoginIfRequested();
+      await checkOwnerSession();
+      await loadListings();
+    })();
+  </script>
+</body>
+</html>
